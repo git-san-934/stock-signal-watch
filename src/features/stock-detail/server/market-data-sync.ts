@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { fetchLatestStockPrice } from "@/lib/market-data/jquants-client";
+import { fetchLatestStockPrice } from "@/lib/market-data/tse-price-db-client";
 import { findRecentDisclosures } from "@/lib/market-data/edinet-client";
 
 function todayAtMidnight(): Date {
@@ -24,7 +24,7 @@ export async function runMarketDataSync(stockId: string) {
     // On update, only overwrite a field when this run produced a fresh
     // value — a transient failure shouldn't blank out data fetched earlier.
     update: {
-      ...(price ? { price: price.close, priceSource: "jquants" } : {}),
+      ...(price ? { price: price.close, priceSource: "tse-price-db" } : {}),
       ...(disclosures.length > 0
         ? { disclosureDocuments: disclosureDocumentsJson, disclosureSource: "edinet" }
         : {}),
@@ -33,7 +33,7 @@ export async function runMarketDataSync(stockId: string) {
       stockId,
       dataDate,
       price: price?.close ?? null,
-      priceSource: price ? "jquants" : null,
+      priceSource: price ? "tse-price-db" : null,
       disclosureDocuments: disclosures.length > 0 ? disclosureDocumentsJson : undefined,
       disclosureSource: disclosures.length > 0 ? "edinet" : undefined,
     },
