@@ -102,7 +102,7 @@ export function StockDetailView({ stock }: StockDetailViewProps) {
         <MarketDataSyncControl stockId={stock.id} />
 
         <div className="text-sm">
-          <span className="text-zinc-500">株価(J-Quants): </span>
+          <span className="text-zinc-500">株価(東証株価DB): </span>
           {latestPriceData?.price != null ? (
             <>
               <span className="font-medium">{latestPriceData.price.toLocaleString()}円</span>{" "}

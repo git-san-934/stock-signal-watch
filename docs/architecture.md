@@ -17,7 +17,7 @@
 | データベース | PostgreSQL | Vercel等のNext.jsホスティングはサーバー内にファイルを保存し続けられない(サーバーレス)ため、SQLiteではなく外部のPostgreSQLに接続する。個人利用規模なので無料プランで十分 |
 | 非同期処理 | サーバーアクション/APIルート内の非同期実行 + ジョブステータス管理 | 追加のキュー基盤(Redis等)を持たず調査処理の実行状態をDBで管理し、運用負荷を抑える |
 | 外部検索連携 | Web検索API・YouTube Data API・SNS APIをアダプタ経由で呼び出し | プロバイダ差し替え・キー未設定時のモック動作を可能にする |
-| 株価データ連携 | J-Quants API(JPX提供、無料登録) | 証券会社口座を持たないユーザーでも、無料登録のみで日本株の日次株価を取得できる |
+| 株価データ連携 | tse-price-db(自作の公開リポジトリ) | APIキーなしで日本株の日次終値を取得できる |
 | 財務・開示情報連携 | EDINET API(金融庁、無料Subscription-Key登録) | 有価証券報告書・四半期報告書・臨時報告書等の開示書類一覧を、口座不要・無料で取得できる |
 | テスト | Vitest(ユニット) / Playwright(E2E最小限) | フロント・バック双方をカバー |
 | Lint/Format | ESLint + Prettier | コーディング規約の機械的担保 |
@@ -28,7 +28,7 @@
 - `src/features/` : 機能単位(watchlist, investigation, stock-detail)でUI・サーバー処理をまとめる
 - `src/lib/search-providers/` : Web/YouTube/SNS検索のアダプタ実装(プロバイダ差し替え可能なインターフェース)
 - `src/lib/signal-extraction/` : 検索結果からシグナル(数量/単価の増減)を抽出するロジック
-- `src/lib/market-data/` : J-Quants(株価)・EDINET(開示書類)のクライアント実装
+- `src/lib/market-data/` : tse-price-db(株価)・EDINET(開示書類)のクライアント実装
 - `prisma/` : スキーマ定義・マイグレーション
 
 ## 2. 開発ツールと手法
@@ -42,7 +42,7 @@
 ## 3. 技術的制約と要件
 
 - 本アプリの利用者は証券会社の取引口座・証券会社APIを保有していない前提とする。株価・財務データは以下の無料・口座不要のデータソースから取得する。
-  - **J-Quants API**(JPX提供): 無料登録で利用可能。V2 APIでは認証がAPIキー方式に変更されており、マイページの「API Keys」で発行したキーを `x-api-key` ヘッダーに付与するだけで呼び出せる(メールアドレス+パスワードによるトークン取得は旧V1方式のため使用しない)。無料プランは株価データの提供にタイムラグが生じる場合があるため、リアルタイム性が必要な用途には向かない前提とする
+  - **tse-price-db**(自作の公開リポジトリ): APIキー不要。`data/history/<5桁コード>.json` の直近終値を使う。元データはYahoo Finance(yfinance)で、平日に1回更新される
   - **EDINET API**(金融庁提供): 無料のSubscription-Key登録で利用可能。**企業名・証券コードによる横断検索APIが存在しない**という制約があり、書類一覧は日付単位でしか取得できない。そのため、直近N日分(既定30日、環境変数 `EDINET_LOOKBACK_DAYS` で調整可)を日付ごとに取得し、書類メタデータの `secCode`(証券コード)で銘柄を絞り込む方式とする。同一日の書類一覧は全銘柄共通のため、日付単位でDBにキャッシュし、重複取得を避ける
   - 上記いずれの認証情報も未設定の場合、該当データは「未取得」として表示し、アプリ全体は正常に動作を継続する(検索プロバイダのモックフォールバックと同じ考え方)
 - Web検索API・YouTube Data API・SNS APIは、それぞれ利用規約・レート制限が存在するため、以下を満たすこと。
@@ -66,6 +66,6 @@
 - デプロイ手順の概要:
   1. VercelにGitHubアカウントでサインアップし、本リポジトリをImportする
   2. Vercelプロジェクトの「Storage」タブからPostgreSQLを追加する(`DATABASE_URL`が自動設定される)
-  3. Vercelプロジェクトの「Settings → Environment Variables」から、J-Quants・EDINET等の認証情報(`.env.example`参照)を設定する
+  3. Vercelプロジェクトの「Settings → Environment Variables」から、EDINET等の認証情報(`.env.example`参照)を設定する
   4. デプロイを実行する。ビルド時に `prisma migrate deploy` を実行し、データベースにテーブルを作成する(`package.json` の `build` スクリプトに含む)
   5. 発行されたURL(`https://xxxxx.vercel.app`)にアクセスすれば利用開始できる

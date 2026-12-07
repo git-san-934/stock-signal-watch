@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-// 実際の株価・開示書類はJ-Quants/EDINET(未設定時はアプリ上で「未取得」表示)から
+// 実際の株価・開示書類はtse-price-db/EDINET(未設定時はアプリ上で「未取得」表示)から
 // 取得するため、ここでは架空の数値は投入せず、銘柄マスタとウォッチリスト登録のみ行う。
 const SAMPLE_STOCKS = [
   { code: "7203", name: "トヨタ自動車" },
